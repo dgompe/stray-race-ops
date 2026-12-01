@@ -256,6 +256,7 @@ function syncSigned(rec) {
 }
 function afterDecrypt(p) {
   PRIV = p.data; PRIV.html = p.html; addDict(PRIV.i18n);
+  if (window.STRAY_ARCHIVE) return reveal({ role: 'Other' }); // Event 1 archive: read only, no waiver
   const signed = getSigned(PRIV.waiverVersion);
   if (signed) { syncSigned(signed); return reveal(signed); }
   $('#gatePw').hidden = true; $('#gateWaiver').hidden = false;
@@ -302,12 +303,21 @@ function reveal(rec) {
   $('#private').innerHTML = PRIV.html;
   document.body.classList.remove('locked');
   initPrivate(rec);
+  if (window.STRAY_ARCHIVE) readOnly();
   tickPublic();
   if (location.hash) { const t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
 }
 
+/* Event 1 archive: show everything, send nothing. */
+function readOnly() {
+  const box = $('#private'); if (!box) return;
+  $$('form, [data-status], #allIn, #allOut, #ciGrid, .ci-grid, #bcForm', box).forEach(el => { el.inert = true; el.style.opacity = '.55'; });
+  box.insertAdjacentHTML('afterbegin', '<p class="mono gut" style="padding-block:14px;border-bottom:1px solid var(--line)">Event 1 archive · read only</p>');
+}
+
 /* ---------- backend ---------- */
 async function post(obj) {
+  if (window.STRAY_ARCHIVE) return { ok: false, error: 'Archive: read only' };
   const r = await fetch(PRIV.endpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(obj) });
   return r.json();
 }
